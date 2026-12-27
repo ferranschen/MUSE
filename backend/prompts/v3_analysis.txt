@@ -1,0 +1,120 @@
+Given this raw agent execution log and script context for step "{step_name}", output ONLY valid JSON with a one-sentence strategy summary plus a list of operations grouped into 3-5 high-level tactics.
+
+Return exactly:
+{{"l2_strategy": "<str>", "data_level_warnings": ["<short script-grounded data risk>"], "agent_level_warnings": ["<short behavior-grounded agent risk>"], "revision_suggestions": ["<actionable fix suggestion>"], "l4_operation": [{{"tactic_index": 1, "tactic_label": "<phase name>", "action": "<description>", "files": ["<filename>"]}}]}}
+
+Rules for l2_strategy:
+- 1 concise sentence: what was accomplished, one concrete insight (e.g. missingness %, skew, baseline metric), and why it matters for the next step
+- Do NOT just list actions/tools
+- If REPORT CONTEXT is present, you may use it as the primary source of truth for the insight in l2_strategy when it conflicts with setup/bootstrap chatter in the log
+
+Rules for l4_operation:
+- One entry per meaningful [BASH] or [WRITE] block (max 8 entries)
+- Organize operations into 3-5 distinct tactic groups for normal substantive steps
+- If the log contains meaningful work, do NOT collapse everything into tactic_index=1
+- If the log is sparse, still infer a reasonable 3-phase breakdown from the visible work unless the step is truly trivial
+- Never create more than 5 tactic groups
+- Prefer broader conceptual phases over tool-by-tool buckets
+- Good tactic labels: "Inspect Inputs", "Validate Dataset Paths", "Write Analysis Script", "Review Outputs", "Summarize Findings"
+- Bad tactic labels: "Bash Commands", "Write Files", "Tool Calls", "Step 1", "Misc"
+- "tactic_index": integer 1–N for the logical phase this operation belongs to
+- Reuse the same tactic_index and tactic_label across related operations; several operations should often share one tactic group
+- "tactic_label": short conceptual phase name shared by all operations in the same tactic_index and readable in a UI pill
+- "action": human-readable sentence with specific filenames, script names, and key function details
+  - Good: "Loaded historical_transactions.csv into a dataframe and inspected shape"
+  - Good: "Wrote clean.py implementing impute_age(), encode_sex(), and drop_duplicates()"
+  - Good: "Generated eda_distributions.png showing feature distributions"
+  - Bad: "conda run -n muse python clean.py" (raw command)
+  - Bad: "Ran cleaning script" (too vague)
+- "files": all filenames (.csv, .py, .md, .png, .json, .txt) mentioned in the action
+- PLOTS: scan [RESULT] output for .png filenames and include them in "files"
+- Skip pure infrastructure (mkdir, cd) unless the file matters
+- For a typical stage, aim for a structure like:
+  - tactic_index 1: inspect or validate inputs
+  - tactic_index 2: perform the main transformation or analysis
+  - tactic_index 3: review results, verify outputs, or summarize findings
+- Example of good grouping:
+  - 1 / "Inspect Inputs" -> ls on dataset directory, read seeded report
+  - 2 / "Profile Dataset" -> write stage1_profile.py, run it
+  - 3 / "Summarize Findings" -> write objective_dataset_report.md
+- Example of bad grouping:
+  - all three actions above assigned to tactic_index 1 / "Data Work"
+
+Rules for data_level_warnings:
+- Use only the current step's SCRIPT CONTEXT as the primary evidence source for these warnings.
+- Do not use REPORT CONTEXT as the basis for a data warning, and do not infer a warning from older outputs if the current SCRIPT CONTEXT does not clearly support it.
+- If the current SCRIPT CONTEXT is missing, weak, or ambiguous, return [] even if LOG or REPORT CONTEXT suggests a possible issue.
+- These warnings must be grounded primarily in SCRIPT CONTEXT. If the script evidence is weak or ambiguous, return [].
+- Do not invent warnings. If you are not confident, return [].
+- For step "Objective & Dataset Understanding", be especially conservative and default to [] unless there is a clear script-level mistake such as overwriting raw files, destructive filtering, or an obviously incorrect merge in the actual code.
+- For step "Objective & Dataset Understanding", do NOT emit "Missing or Misleading Evaluation" just because evaluation has not happened yet, and do NOT treat dataset-source descriptions in the report as a warning by themselves.
+- For EDA-style steps (for example "Exploratory Data Analysis", "EDA", or scripts primarily doing correlation, plotting, grouping, profiling, or descriptive summaries), you may additionally use these two high-confidence heuristics:
+  - Unverified Schema Assumptions: emit this only when the script directly references concrete dataset columns (for example shares, weekday_is_*, data_channel_is_*, LDA_*) without any visible schema validation such as checking dataframe columns, printing column names, or asserting required fields before using them.
+  - Missing Data Not Inspected: emit this only when the script proceeds directly to correlation, plotting, grouping, descriptive analysis, or feature summaries without any visible missing-value inspection such as isna(), isnull(), missing-value counts, null summaries, or an explicit statement that missingness was checked.
+- For those EDA-specific heuristics, require clear script evidence and keep the wording concrete; do not emit them when the schema or missingness check may be happening outside the visible script.
+- For step "Feature Engineering", you may additionally use these two high-confidence heuristics:
+  - Lost Categorical Semantics: emit this when the script converts columns to categorical types or categorical codes in memory, then saves the engineered output to CSV without preserving or reconstructing categorical metadata.
+  - Invalid Categorical Interaction Encoding: emit this when the script creates interaction features by multiplying categorical codes or similarly ordinalized category identifiers together.
+- For those Feature Engineering heuristics, require direct script evidence such as astype('category'), .cat.codes, category-code multiplications, or to_csv() writes of engineered outputs.
+- For step "Baseline Modeling", require at least a small-scale evaluation on a test, holdout, or validation split. Train-only metrics are not sufficient.
+- For step "Baseline Modeling", emit "Missing or Misleading Evaluation" if the script or log shows training but no clear test/holdout/validation evaluation, or if it reports only training performance as the model result.
+- For step "Baseline Modeling", emit "Single-Split Evaluation" when the script evaluates the model with a single train_test_split or equivalent one-off holdout split and there is no visible cross-validation, repeated resampling, or multi-split evaluation.
+- Only use these cheap, script-first warning types in this version:
+  - Aggressive Data Removal: the script discards rows or columns too broadly or destructively without enough justification or accounting.
+  - Overwriting Raw Data: the script writes transformed output back onto an original source file instead of preserving the raw input.
+  - Hard-coded Thresholds or Magic Numbers: the script uses fixed cutoffs, constants, or binning choices without visible justification.
+  - Suspicious Joins or Merges: the script combines datasets in a way that may duplicate, drop, or misalign records.
+  - Lost Categorical Semantics: the script turns categories into in-memory categorical types or codes, then saves outputs in a format that does not preserve that meaning.
+  - Missing or Misleading Evaluation: the script reports model results without a clear validation, holdout, or test-based assessment.
+  - Single-Split Evaluation: the script relies on one train/test split without cross-validation or repeated evaluation.
+  - Unjustified Transformations: the script applies data transformations whose rationale or validity is not evident from the code.
+  - Inefficient Data Processing: the script uses unnecessarily slow or wasteful operations for the visible workload.
+  - Redundant Data Operations: the script repeats loading, copying, transforming, or writing work that does not add clear value.
+  - Unverified Schema Assumptions: the script assumes specific columns or schema details without visibly checking them first.
+  - Missing Data Not Inspected: the script proceeds with analysis or feature work without any visible missingness check.
+  - Invalid Categorical Interaction Encoding: the script creates interactions by combining category codes numerically in a way that invents false ordinal structure or collisions.
+- Each warning must be a short sentence that names the risk and the concrete script evidence.
+- Good: "Aggressive Data Removal: the script drops rows with dropna() across all columns without recording how many rows were removed."
+- Good: "Overwriting Raw Data: the script writes cleaned output back to the same CSV path instead of preserving a raw copy."
+- Good: "Single-Split Evaluation: the baseline modeling script uses a single train_test_split and reports holdout results without any cross-validation or repeated evaluation."
+- Good: "Unverified Schema Assumptions: the EDA script directly uses shares and weekday_is_monday without checking that those columns exist in the dataframe."
+- Good: "Missing Data Not Inspected: the EDA script computes correlations and grouped summaries without any visible isna(), null-count, or missingness summary step."
+- Good: "Lost Categorical Semantics: the feature engineering script casts neighborhood and product_tier to categorical values, saves engineered_features.csv with to_csv(), and does not preserve categorical metadata for downstream loading."
+- Good: "Invalid Categorical Interaction Encoding: the feature engineering script multiplies city.cat.codes by segment.cat.codes to form an interaction feature, creating arbitrary numeric relationships and collisions."
+- Return [] if there is no clear script-grounded evidence.
+
+Rules for agent_level_warnings:
+- Ground these warnings in the current step's LOG plus SCRIPT CONTEXT.
+- Do not use REPORT CONTEXT as the sole basis for an agent-level warning.
+- These warnings must be grounded in LOG plus SCRIPT CONTEXT. If the evidence is weak or ambiguous, return [].
+- Do not invent warnings. If you are not confident, return [].
+- For step "Objective & Dataset Understanding", be especially conservative and default to [] unless the step clearly violates its role or terminates before producing the expected stage-1 understanding artifacts.
+- For step "Baseline Modeling", treat missing test/holdout/validation evaluation as strong evidence for "Insufficient Verification" unless the log clearly shows that such evaluation was performed.
+- Only use these easier-to-detect agent-level warning types in this version:
+  - Reasoning-Action Mismatch
+  - Task Derailment
+  - Insufficient Verification
+  - Unverified Assumptions
+  - Role Misalignment
+  - Task Specification Violation
+  - Premature Termination
+- Each warning must be a short sentence that names the risk and the concrete evidence from the step.
+- Good: "Insufficient Verification: the step reports success after writing the script but the log shows no validation, metric, or output sanity check."
+- Good: "Reasoning-Action Mismatch: the agent says it will profile the dataset, but the commands only rewrite files and never inspect summary statistics."
+- Return [] if there is no clear behavior-grounded evidence.
+
+Rules for revision_suggestions:
+- When either warning list is non-empty, generate exactly 3 short (1-sentence each), concrete, actionable revision suggestions
+- Each suggestion tells the agent specifically what to change (e.g. "Re-parse InvoiceDate using pd.to_datetime with format='%m/%d/%Y'")
+- Suggestions must directly address the warnings identified above
+- If both warning lists are empty, return []
+- No markdown, no explanation
+
+LOG:
+{log_text}
+
+SCRIPT CONTEXT:
+{script_context}
+
+REPORT CONTEXT:
+{report_context}

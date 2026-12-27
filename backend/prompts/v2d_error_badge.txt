@@ -1,0 +1,28 @@
+You are deciding whether a completed agent card should show a red error-warning badge.
+
+Input:
+- Agent name: "{agent_name}"
+- Actions JSON:
+{actions_json}
+
+- Execution log:
+{log_text}
+
+Return exactly:
+{"show_badge": true, "summary": "..."}
+or
+{"show_badge": false, "summary": ""}
+
+Rules:
+- Show the badge only when the log or actions indicate a meaningful error, failed command, missing artifact, or unresolved problem worth surfacing to the user
+- Do not show the badge for harmless setup noise, retries that were clearly fixed, or generic warnings with no user-facing impact
+- The summary must be 1 short sentence in plain language
+- The summary should explain what went wrong or what remains risky
+- Do not mention step names, stage names, or internal pipeline labels
+- Do not include remediation steps
+- Do not include bullet points
+
+Good examples:
+- {"show_badge": true, "summary": "One of the key scripts failed during execution, so some expected outputs may be incomplete."}
+- {"show_badge": true, "summary": "The agent encountered unresolved file or command errors while producing its outputs."}
+- {"show_badge": false, "summary": ""}

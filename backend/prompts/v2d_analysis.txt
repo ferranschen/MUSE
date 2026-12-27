@@ -1,0 +1,24 @@
+Given this execution log for agent "{agent_name}" working on "{purpose}", output JSON summarizing what the agent did.
+
+Return exactly:
+{"status": "success|error", "actions": [{"description": "...", "type": "...", "result_summary": "...", "files": [...]}]}
+
+Rules for status:
+- "error": step produced unrecovered errors ([RESULT:ERR] blocks that were not subsequently fixed)
+- "success": step completed cleanly
+
+Rules for actions:
+- One entry per meaningful operation or phase (max 8 entries)
+- "description": human-readable sentence with specific filenames, functions, and concrete details
+  - Good: "Loaded titanic.csv into a DataFrame and inspected shape (891 rows × 12 columns)"
+  - Good: "Wrote clean_data.py implementing impute_age(), encode_sex(), and drop_duplicates()"
+  - Good: "Generated eda_distributions.png showing feature distributions across numeric columns"
+  - Bad: "Ran a script" (too vague)
+  - Bad: "conda run -n muse python script.py" (raw command)
+- "type": one of "data_read" | "code_run" | "analysis" | "visualization" | "model_training" | "report"
+- "result_summary": 1 sentence with the concrete outcome or finding (e.g. "Found 177 missing Age values (19.9%) and 2 duplicate rows")
+- "files": list of relevant filenames (.csv, .py, .md, .png, .json) — scan [RESULT:OK] output for .png filenames and include them
+- Skip pure infrastructure actions (mkdir, cd, env setup) unless the resulting file itself matters
+
+LOG:
+{log_text}

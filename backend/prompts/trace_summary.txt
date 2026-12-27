@@ -1,0 +1,31 @@
+Analyze this AI agent execution log. Return ONLY a valid JSON object, no markdown fences, no explanation.
+
+Schema:
+{{
+  "agent_name": "<short task description, e.g. 'Data Analysis'>",
+  "status": "success" or "error",
+  "duration_s": {duration_s},
+  "total_tokens": {total_tokens},
+  "nodes": [
+    {{
+      "id": "<unique_snake_case_id>",
+      "label": "<short label>",
+      "type_label": "<Planning|Reasoning|Output or null>",
+      "type": "<default|run|tool|llm>",
+      "duration_s": <float or null>,
+      "tokens": <int or null>,
+      "details": "<1-sentence summary or null>",
+      "children": [...]
+    }}
+  ]
+}}
+
+Rules:
+- Group into 3 top-level phases: qualify_lead (Planning), execution_chain, assign_lead (Output)
+- Each [TOOL_USE] Bash -> type "tool" node with the command as label; if [TOOL_RESULT] contains a file path, add a child node "File: <filename>"
+- [THINK] blocks -> single "llm" type node labeled "ChatAnthropic (Reasoning)" inside execution_chain
+- Consecutive [TOOL_RESULT] log lines -> group into one "System Logs (N)" node with individual lines as children
+- Keep labels under 50 chars
+
+Log:
+{log_text}

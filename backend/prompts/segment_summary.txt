@@ -1,0 +1,18 @@
+Analyze this agent execution segment for the step "{step_name}".
+Return ONLY a valid JSON object (no markdown), matching this schema:
+{{
+  "id": "{snake_id}",
+  "label": "{step_name}",
+  "type_label": "<Planning|Reasoning|Output>",
+  "type": "run",
+  "duration_s": null,
+  "tokens": null,
+  "details": "<1-sentence summary>",
+  "children": [
+    {{ "id": "...", "label": "...", "type": "tool", "type_label": null,
+       "duration_s": null, "tokens": null, "details": null, "children": [] }}
+  ]
+}}
+Rules: each [TOOL_USE] becomes a child tool node; [THINK] becomes a child llm node; keep labels under 50 chars.
+Log:
+{log_text}

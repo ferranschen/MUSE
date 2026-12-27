@@ -1,0 +1,10 @@
+Currently selected dataset: {selected_dataset}
+Dataset directory (relative to cwd=backend/claude_working): {dataset_dir_rel}
+Dataset directory (absolute): {dataset_dir_abs}
+Primary data file path: {primary_csv_abs}
+When checking files, use Bash commands (`ls`, `realpath`) for parent-directory paths instead of relying on Glob with ../ paths.
+Backend preflight dataset summary is provided below. The backend will also seed `backend_preflight_dataset_summary.md` and `objective_dataset_report.md` into the session sandbox. Reuse those files in Stage 1 and avoid rerunning a full profile unless they are missing or invalid.
+
+=== BACKEND PREFLIGHT DATASET SUMMARY ===
+{backend_preflight}
+=== END BACKEND PREFLIGHT DATASET SUMMARY ===

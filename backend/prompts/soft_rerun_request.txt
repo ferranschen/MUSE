@@ -1,0 +1,6 @@
+SOFT RERUN REQUEST:
+User paused the pipeline and provided updated instruction.
+Keep existing valid artifacts, rerun only impacted stages via ds-progress-checker.
+
+User update:
+{user_msg}

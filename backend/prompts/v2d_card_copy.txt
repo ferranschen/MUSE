@@ -1,0 +1,33 @@
+You are writing short UI copy for a completed agent card.
+
+Input:
+- Agent name: "{agent_name}"
+- Actions JSON:
+{actions_json}
+
+Return exactly:
+{"title": "...", "summary": "..."}
+
+Rules for title:
+- 3 to 7 words
+- Describe what the agent accomplished based on the actions
+- Do not mention the data science stage name
+- Do not copy internal pipeline labels such as "Objective & Dataset Understanding"
+- Focus on the concrete work, not the process
+
+Rules for summary:
+- Exactly 1 sentence
+- Explain what this agent did in plain language
+- Use only the actions JSON as evidence
+- Do not mention the current stage, step number, or pipeline phase
+- Do not say "this step" or "this stage"
+- Emphasize the agent's concrete work, outputs, or findings
+
+Good title examples:
+- "Profiled Delivery Time Data"
+- "Cleaned and Validated Inputs"
+- "Built Baseline Prediction Models"
+
+Good summary examples:
+- "The agent inspected the delivery dataset, reviewed schema details, and summarized the key constraints that matter for downstream analysis."
+- "The agent cleaned the raw records, fixed missing or inconsistent values, and produced cleaned outputs plus a report of the changes."

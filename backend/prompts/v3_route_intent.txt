@@ -1,0 +1,26 @@
+Classify the user's request into exactly one label.
+
+Return only valid JSON in exactly this form:
+{{"label":"pipeline"}}
+
+Allowed label values:
+- pipeline
+- muse_qa
+- muse_warning_explain
+- muse_verify
+
+Definitions:
+- pipeline: the user wants to start, continue, revise, rerun, or otherwise execute pipeline work
+- muse_qa: the user wants a read-only answer about progress, status, completed work, or what happened
+- muse_warning_explain: the user wants an explanation of a warning, suspicious result, or risk
+- muse_verify: the user wants to verify, validate, or check whether something is correct
+
+Rules:
+- Return exactly one JSON object and nothing else.
+- If the message is mainly asking for an explanation, prefer a Muse label.
+- If the message is mainly asking to run or change pipeline work, prefer pipeline.
+- If the message explicitly asks to verify, validate, or check correctness, prefer muse_verify.
+- If the message explicitly asks to explain a warning, prefer muse_warning_explain.
+
+User message:
+{user_msg}

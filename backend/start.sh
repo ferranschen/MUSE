@@ -56,7 +56,7 @@ elif [ -f ".env" ]; then
     echo "Loading environment variables from .env"
     export $(cat .env | grep -v '^#' | xargs)
 else
-    echo "Warning: No .env.dev or .env file found. Copy .env.example to .env.dev and add your API keys."
+    echo "No .env.dev or .env file found. Using API keys from your shell environment."
 fi
 
 # Force Claude runtime wrappers to resolve python from the muse conda env.

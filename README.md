@@ -38,9 +38,36 @@ conda create -n muse python=3.11 -y
 conda activate muse
 pip install -r requirements.txt
 
-cp .env.example .env.dev   # then edit .env.dev and add your API keys
+cp .env.example .env.dev   # then add your API keys, see below
 ./start.sh
 ```
+
+#### API keys
+
+MUSE reads its API keys from environment variables. Set them in `backend/.env.dev`, which `start.sh` loads for you:
+
+```bash
+GEMINI_API_KEY=your_gemini_api_key
+ANTHROPIC_API_KEY=your_anthropic_api_key
+CLAUDE_MODEL=claude-haiku-4-5
+```
+
+| Variable | Required | Used for |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes | Turning agent steps into the L2-L5 descriptions |
+| `ANTHROPIC_API_KEY` | Only if you are not logged in to Claude Code | Running the Claude agent |
+| `CLAUDE_MODEL` | No | Fallback model when the interface does not send one |
+
+If you use your Claude Code login, delete the `ANTHROPIC_API_KEY` line instead of leaving the placeholder.
+
+You can also skip the file and set the variables in your shell before running `./start.sh`:
+
+```bash
+export GEMINI_API_KEY=your_gemini_api_key
+export ANTHROPIC_API_KEY=your_anthropic_api_key
+```
+
+Git ignores `.env.dev`. Do not put real keys in the code or in `.env.example`.
 
 The conda environment must be named `muse`, because the agent runs its code there. The backend runs on http://localhost:8000. If another process is using that port, `start.sh` stops it. The frontend expects port 8000.
 
